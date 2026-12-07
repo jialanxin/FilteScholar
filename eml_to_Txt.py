@@ -7,6 +7,7 @@ from datetime import datetime
 
 
 OUTPUT_PREFIX = "merged_eml_content"
+QUICK_READ_LABELS = {"速读重点", "Quick read"}
 
 
 def timestamped_output_path(now=None):
@@ -29,6 +30,14 @@ def message_to_text(msg):
                 html_content = str(html_content)
             # 解析HTML内容并提取文本
             soup = BeautifulSoup(html_content, 'html.parser')
+
+            # 将“速读重点”/“Quick read”超链接保留为 Markdown 链接
+            for a_tag in soup.find_all('a', href=True):
+                label = a_tag.get_text(strip=True)
+                if label in QUICK_READ_LABELS:
+                    href = a_tag['href'].strip()
+                    if href:
+                        a_tag.replace_with(f" [{label}]({href})")
 
             if soup.body and soup.body.div:
                 for child in soup.body.div.contents:
@@ -82,7 +91,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     if args.folder is None:  # 检查 args.folder 是否为 None
-        script_dir = Path("./merged_20261017_20261019")  # 默认相对路径
+        script_dir = Path("./merged_20261119_20261206")  # 默认相对路径
     else:
         script_dir = Path(args.folder)
     # 确保路径存在并且是一个目录

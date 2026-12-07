@@ -185,6 +185,13 @@ In low-dimensional superconducting systems, novel properties emerge due to quant
         result = filter_paragraphs_containing_keywords(paragraphs)
         self.assertNotIn('Science', result)
 
+    def test_semiconductor_science_and_technology_is_excluded(self):
+        sample_text = """LK-Model-Based TCAD Simulation of Hafnium-Oxide-Based Ferroelectric Memcapacitors for Radiation-Tolerant Neuromorphic Capacitive Synapses
+W Xiao, X Li, Z Kong, R Long, M Li, S Liu, J Ouyang… - Semiconductor Science and …, 2026
+Abstract AW/HZO/HfO2/W/Si ferroelectric memcapacitor was simulated in Silvaco TCAD using the Landau-Khalatnikov (LK) ferroelectric model to examine multilevel capacitance modulation, total ionizing dose (TID) effects, and device-to-system …"""
+        result = filter_paragraphs_containing_keywords([sample_text])
+        self.assertNotIn('Science', result)
+
     def test_ieee_transactions_on_network_science_and_engineering(self):
         sample_text = """[HTML] Network analysis for complex systems
 A Researcher, B Researcher… - IEEE Transactions on Network Science and Engineering, 2026
@@ -262,6 +269,14 @@ Kagome materials possess intriguing properties and have attracted considerable i
         sample_text = """[HTML] Area-selective deposition of lateral van der Waals semiconductor heterostructures
 CS Lee, HJ Han, JH Ahn, G Jin - Cell Reports Physical Science, 2024
 Scalable area-selective deposition of van der Waals semiconductor monolayer enables the tunable design of atomically thin, two-dimensional electronic and photonic material platforms. Here, we report lateral patterning of tunable …"""
+        paragraphs = [sample_text]
+        result = filter_paragraphs_containing_keywords(paragraphs)
+        self.assertNotIn('Science', result)
+
+    def test_sn_computer_science(self):
+        sample_text = """MultiHead-LLM: Unified Quantized LLM Architecture for Efficient Resume Classification and Named Entity Recognition
+F Ghatas, M Abu-Elkheir\xa0- SN Computer Science, 2026
+Abstract Large Language Models (LLMs) offer compelling capabilities for resume processing, yet their deployment raises two critical concerns: the computational resources required for training and inference, and the privacy risks of transmitting\xa0…"""
         paragraphs = [sample_text]
         result = filter_paragraphs_containing_keywords(paragraphs)
         self.assertNotIn('Science', result)
@@ -363,6 +378,32 @@ Nonlinear magnetoconductivity (NLMC) is a nonreciprocal transport response arisi
         # 清理临时文件
         import os
         os.remove("temp_test.md")
+
+    def test_preserve_quick_read_link(self):
+        import email
+        from eml_to_Txt import message_to_text
+        from main import format_paragraph
+
+        html = """<html><body><div>
+        <h3><a href="https://example.com/paper">Sample Paper</a></h3>
+        <div>A Author - Nature, 2026</div>
+        <div>Abstract text here …</div>
+        <table><tr>
+            <td><a href="https://scholar.google.com/save"><span> 保存</span></a></td>
+            <td><a class="gse_ra_btn_lact" href="https://scholar.google.com/scholar?output=scholaralrtaa&amp;pos=0"><span> 速读重点</span></a></td>
+            <td><a class="gse_ra_btn_lact" href="https://scholar.google.com/scholar?output=scholaralrtaa&amp;pos=1"><span> Quick read</span></a></td>
+        </tr></table>
+        </div></body></html>"""
+        msg = email.message.EmailMessage()
+        msg.set_content(html, subtype='html')
+
+        extracted = message_to_text(msg)
+        self.assertIn('[速读重点](https://scholar.google.com/scholar?output=scholaralrtaa&pos=0)', extracted)
+        self.assertIn('[Quick read](https://scholar.google.com/scholar?output=scholaralrtaa&pos=1)', extracted)
+        self.assertNotIn('https://scholar.google.com/save', extracted)
+
+        formatted = format_paragraph("Sample Paper\nA Author - Nature, 2026\nAbstract text here … 保存 [速读重点](https://scholar.google.com/scholar?output=scholaralrtaa&pos=0)")
+        self.assertIn('[速读重点](https://scholar.google.com/scholar?output=scholaralrtaa&pos=0)', formatted)
 
 if __name__ == '__main__':
     unittest.main()
